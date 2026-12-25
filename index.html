@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Escape Rush</title>
+    <!-- YouTube Playables SDK: must load before any game code. Harmless outside YouTube (itch.io, local). -->
+    <script src="https://www.youtube.com/game_api/v1"></script>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; touch-action: none;
+                   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+      #game { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #231F20; }
+      #unity-canvas { display: block; width: 100%; height: 100%; outline: none; background: #231F20; }
+      #loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                 color: #fff; font: 600 18px system-ui, -apple-system, "Segoe UI", sans-serif; gap: 14px; pointer-events: none; }
+      #bar { width: 60%; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.2); overflow: hidden; }
+      #fill { width: 0%; height: 100%; border-radius: 6px; background: #ffc83d; transition: width 0.15s; }
+      #error { display: none; position: absolute; left: 8%; right: 8%; top: 40%; color: #fff; text-align: center;
+               font: 16px system-ui, sans-serif; background: rgba(0,0,0,0.7); padding: 16px; border-radius: 10px; }
+    </style>
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="unity-canvas" tabindex="-1"></canvas>
+      <div id="loading"><div>Escape Rush</div><div id="bar"><div id="fill"></div></div></div>
+      <div id="error"></div>
+    </div>
+    <script>
+      // Portrait 9:16 box, as large as the window allows (letterboxed on wide screens).
+      // The page owns the canvas resolution (matchWebGLToCanvasSize: false below): backing size =
+      // CSS size x min(devicePixelRatio, 2), re-checked every frame, so a zoom, monitor change,
+      // hidden/visible switch or any other DPR change can never leave Unity drawing at a size that
+      // does not match the canvas (which shows as a shifted, zoomed picture).
+      var game = document.getElementById('game');
+      var canvas = document.getElementById('unity-canvas');
+      function fit() {
+        var w = window.innerWidth, h = window.innerHeight, aspect = 9 / 16;
+        if (w / h > aspect) w = h * aspect; else h = w / aspect;
+        w = Math.floor(w); h = Math.floor(h);
+        if (game.style.width !== w + 'px') game.style.width = w + 'px';
+        if (game.style.height !== h + 'px') game.style.height = h + 'px';
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var bw = Math.max(1, Math.round(w * dpr)), bh = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== bw) canvas.width = bw;
+        if (canvas.height !== bh) canvas.height = bh;
+      }
+      window.addEventListener('resize', fit);
+      (function watch() { fit(); requestAnimationFrame(watch); })();
+    </script>
+    <script src="Build/WebGL_Build.loader.js"></script>
+    <script>
+      createUnityInstance(canvas, {
+        arguments: [],
+        dataUrl: "Build/WebGL_Build.data.unityweb",
+        frameworkUrl: "Build/WebGL_Build.framework.js.unityweb",
+        codeUrl: "Build/WebGL_Build.wasm.unityweb",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "DefaultCompany",
+        productName: "Escape Rush",
+        productVersion: "1.0.0",
+        autoSyncPersistentDataPath: true,
+        matchWebGLToCanvasSize: false, // resolution is set by fit() above (sharp on phones, capped at 2x)
+      }, function (progress) {
+        document.getElementById('fill').style.width = Math.round(progress * 100) + '%';
+      }).then(function (unityInstance) {
+        window.unityInstance = unityInstance;
+        document.getElementById('loading').style.display = 'none';
+        canvas.focus();
+      }).catch(function (message) {
+        var e = document.getElementById('error');
+        e.textContent = 'Could not start the game: ' + message;
+        e.style.display = 'block';
+      });
+    </script>
+  </body>
+</html>
